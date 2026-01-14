@@ -49,10 +49,14 @@ func NewStatusLineFromEvent(event *StatusHookEvent) (*StatusLine, error) {
 		return nil, fmt.Errorf("failed to get hostname: %w", err)
 	}
 
+	usedPct := event.ContextWindow.UsedPercentage
+	maxTokens := event.ContextWindow.ContextWindowSize
+	usedTokens := int(usedPct / 100.0 * float64(maxTokens))
+
 	context := &ContextInfo{
-		UsedTokens:    event.CurrentUsage,
-		MaxTokenCount: event.ContextWindow.ContextWindowSize,
-		UsedPct:       event.ContextWindow.UsedPercentage,
+		UsedTokens:    usedTokens,
+		MaxTokenCount: maxTokens,
+		UsedPct:       usedPct,
 	}
 
 	sections := []Section{
