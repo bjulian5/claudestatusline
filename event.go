@@ -1,15 +1,17 @@
 package main
 
 type StatusHookEvent struct {
-	HookEventName  string    `json:"hook_event_name"`
-	SessionID      string    `json:"session_id"`
-	TranscriptPath string    `json:"transcript_path"`
-	CWD            string    `json:"cwd"`
-	Model          Model     `json:"model"`
-	Workspace      Workspace `json:"workspace"`
-	Version        string    `json:"version"`
-	OutputStyle    Style     `json:"output_style"`
-	Cost           Cost      `json:"cost"`
+	HookEventName  string        `json:"hook_event_name"`
+	SessionID      string        `json:"session_id"`
+	TranscriptPath string        `json:"transcript_path"`
+	CWD            string        `json:"cwd"`
+	Model          Model         `json:"model"`
+	Workspace      Workspace     `json:"workspace"`
+	Version        string        `json:"version"`
+	OutputStyle    Style         `json:"output_style"`
+	Cost           Cost          `json:"cost"`
+	ContextWindow  ContextWindow `json:"context_window"`
+	CurrentUsage   int           `json:"current_usage"`
 }
 
 type Model struct {
@@ -34,6 +36,8 @@ type Cost struct {
 	TotalLinesRemoved  int     `json:"total_lines_removed"`
 }
 
-func GetModelMaxTokens(modelID string) int {
-	return 200000
+type ContextWindow struct {
+	ContextWindowSize   int     `json:"context_window_size"`
+	UsedPercentage      float64 `json:"used_percentage"`
+	RemainingPercentage float64 `json:"remaining_percentage"`
 }

@@ -49,10 +49,10 @@ func NewStatusLineFromEvent(event *StatusHookEvent) (*StatusLine, error) {
 		return nil, fmt.Errorf("failed to get hostname: %w", err)
 	}
 
-	tp := NewTranscriptParser()
-	context, err := tp.ParseContextFromTranscript(event.TranscriptPath)
-	if err != nil {
-		return nil, fmt.Errorf("failed to parse context from transcript: %w", err)
+	context := &ContextInfo{
+		UsedTokens:    event.CurrentUsage,
+		MaxTokenCount: event.ContextWindow.ContextWindowSize,
+		UsedPct:       event.ContextWindow.UsedPercentage,
 	}
 
 	sections := []Section{

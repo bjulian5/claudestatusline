@@ -18,9 +18,9 @@ func TestContextInfoToSection(t *testing.T) {
 		{
 			name: "low usage green",
 			context: ContextInfo{
-				InputTokenCount:  10000,
-				OutputTokenCount: 5000,
-				MaxTokenCount:    200000,
+				UsedTokens:    15000,
+				MaxTokenCount: 200000,
+				UsedPct:       7.5,
 			},
 			expectedBlocks: 0,
 			expectedColor:  color.New(color.FgGreen),
@@ -29,9 +29,9 @@ func TestContextInfoToSection(t *testing.T) {
 		{
 			name: "medium usage yellow",
 			context: ContextInfo{
-				InputTokenCount:  100000,
-				OutputTokenCount: 40000,
-				MaxTokenCount:    200000,
+				UsedTokens:    140000,
+				MaxTokenCount: 200000,
+				UsedPct:       70,
 			},
 			expectedBlocks: 7,
 			expectedColor:  color.New(color.FgYellow),
@@ -40,30 +40,20 @@ func TestContextInfoToSection(t *testing.T) {
 		{
 			name: "high usage red",
 			context: ContextInfo{
-				InputTokenCount:  150000,
-				OutputTokenCount: 30000,
-				MaxTokenCount:    200000,
+				UsedTokens:    180000,
+				MaxTokenCount: 200000,
+				UsedPct:       90,
 			},
 			expectedBlocks: 9,
 			expectedColor:  color.New(color.FgRed),
 			containsText:   []string{"180k/200k", "(90%)"},
 		},
 		{
-			name: "with notes",
-			context: ContextInfo{
-				InputTokenCount:  5000,
-				OutputTokenCount: 2000,
-				MaxTokenCount:    200000,
-				Notes:            "cached",
-			},
-			expectedBlocks: 0,
-			expectedColor:  color.New(color.FgGreen),
-			containsText:   []string{"7k/200k", "cached"},
-		},
-		{
 			name: "zero tokens",
 			context: ContextInfo{
+				UsedTokens:    0,
 				MaxTokenCount: 200000,
+				UsedPct:       0,
 			},
 			expectedBlocks: 0,
 			expectedColor:  color.New(color.FgGreen),
@@ -88,58 +78,6 @@ func TestContextInfoToSection(t *testing.T) {
 	}
 }
 
-func TestContextInfoGetPercentage(t *testing.T) {
-	tests := []struct {
-		name     string
-		context  ContextInfo
-		expected float64
-	}{
-		{
-			name: "50 percent",
-			context: ContextInfo{
-				InputTokenCount:  50000,
-				OutputTokenCount: 50000,
-				MaxTokenCount:    200000,
-			},
-			expected: 50.0,
-		},
-		{
-			name: "zero percent",
-			context: ContextInfo{
-				InputTokenCount:  0,
-				OutputTokenCount: 0,
-				MaxTokenCount:    200000,
-			},
-			expected: 0.0,
-		},
-		{
-			name: "100 percent",
-			context: ContextInfo{
-				InputTokenCount:  150000,
-				OutputTokenCount: 50000,
-				MaxTokenCount:    200000,
-			},
-			expected: 100.0,
-		},
-		{
-			name: "zero max tokens",
-			context: ContextInfo{
-				InputTokenCount:  1000,
-				OutputTokenCount: 1000,
-				MaxTokenCount:    0,
-			},
-			expected: 0.0,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := tt.context.getPercentage()
-			assert.Equal(t, tt.expected, result)
-		})
-	}
-}
-
 func TestContextInfoGetContextColor(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -149,27 +87,21 @@ func TestContextInfoGetContextColor(t *testing.T) {
 		{
 			name: "green under 60%",
 			context: ContextInfo{
-				InputTokenCount:  50000,
-				OutputTokenCount: 10000,
-				MaxTokenCount:    200000,
+				UsedPct: 30,
 			},
 			expected: color.New(color.FgGreen),
 		},
 		{
 			name: "yellow at 65%",
 			context: ContextInfo{
-				InputTokenCount:  100000,
-				OutputTokenCount: 30000,
-				MaxTokenCount:    200000,
+				UsedPct: 65,
 			},
 			expected: color.New(color.FgYellow),
 		},
 		{
 			name: "red at 85%",
 			context: ContextInfo{
-				InputTokenCount:  150000,
-				OutputTokenCount: 20000,
-				MaxTokenCount:    200000,
+				UsedPct: 85,
 			},
 			expected: color.New(color.FgRed),
 		},
@@ -206,9 +138,9 @@ func TestFormatTokenCount(t *testing.T) {
 
 func TestContextVisualization(t *testing.T) {
 	context := ContextInfo{
-		InputTokenCount:  50000,
-		OutputTokenCount: 50000,
-		MaxTokenCount:    200000,
+		UsedTokens:    100000,
+		MaxTokenCount: 200000,
+		UsedPct:       50,
 	}
 
 	section := context.ToSection()

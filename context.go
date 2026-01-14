@@ -13,19 +13,15 @@ const (
 )
 
 type ContextInfo struct {
-	InputTokenCount  int
-	OutputTokenCount int
-	MaxTokenCount    int
-	Notes            string
+	UsedTokens    int
+	MaxTokenCount int
+	UsedPct       float64
 }
 
 func (c *ContextInfo) ToSection() Section {
-	currentTokens := c.InputTokenCount + c.OutputTokenCount
-	percentage := c.getPercentage()
-
 	// Create blocks visualization
-	filledBlocks := int(percentage / BlocksFull)
-	partialBlock := int(percentage)%BlocksFull >= 5
+	filledBlocks := int(c.UsedPct / BlocksFull)
+	partialBlock := int(c.UsedPct)%BlocksFull >= 5
 
 	var blocks []rune
 	for i := range BlocksFull {
@@ -39,11 +35,11 @@ func (c *ContextInfo) ToSection() Section {
 	}
 
 	// Format token counts with k notation
-	currentK := formatTokenCount(currentTokens)
+	usedK := formatTokenCount(c.UsedTokens)
 	maxK := formatTokenCount(c.MaxTokenCount)
 
-	content := fmt.Sprintf("%s %s/%s (%.0f%%) %s",
-		string(blocks), currentK, maxK, percentage, c.Notes)
+	content := fmt.Sprintf("%s %s/%s (%.0f%%)",
+		string(blocks), usedK, maxK, c.UsedPct)
 
 	return Section{
 		Content: content,
@@ -51,19 +47,10 @@ func (c *ContextInfo) ToSection() Section {
 	}
 }
 
-func (c *ContextInfo) getPercentage() float64 {
-	currentTokens := c.InputTokenCount + c.OutputTokenCount
-	if c.MaxTokenCount == 0 {
-		return 0
-	}
-	return float64(currentTokens) / float64(c.MaxTokenCount) * 100
-}
-
 func (c *ContextInfo) getContextColor() *color.Color {
-	percentage := c.getPercentage()
-	if percentage < ThresholdWarn {
+	if c.UsedPct < ThresholdWarn {
 		return color.New(color.FgGreen)
-	} else if percentage < ThresholdCrit {
+	} else if c.UsedPct < ThresholdCrit {
 		return color.New(color.FgYellow)
 	} else {
 		return color.New(color.FgRed)
