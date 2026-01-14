@@ -1,17 +1,16 @@
 package main
 
 type StatusHookEvent struct {
-	HookEventName  string        `json:"hook_event_name"`
-	SessionID      string        `json:"session_id"`
-	TranscriptPath string        `json:"transcript_path"`
-	CWD            string        `json:"cwd"`
-	Model          Model         `json:"model"`
-	Workspace      Workspace     `json:"workspace"`
-	Version        string        `json:"version"`
-	OutputStyle    Style         `json:"output_style"`
-	Cost           Cost          `json:"cost"`
-	ContextWindow  ContextWindow `json:"context_window"`
-	CurrentUsage   int           `json:"current_usage"`
+	SessionID          string        `json:"session_id"`
+	TranscriptPath     string        `json:"transcript_path"`
+	CWD                string        `json:"cwd"`
+	Model              Model         `json:"model"`
+	Workspace          Workspace     `json:"workspace"`
+	Version            string        `json:"version"`
+	OutputStyle        Style         `json:"output_style"`
+	Cost               Cost          `json:"cost"`
+	ContextWindow      ContextWindow `json:"context_window"`
+	Exceeds200kTokens  bool          `json:"exceeds_200k_tokens"`
 }
 
 type Model struct {
@@ -37,7 +36,17 @@ type Cost struct {
 }
 
 type ContextWindow struct {
-	ContextWindowSize   int     `json:"context_window_size"`
-	UsedPercentage      float64 `json:"used_percentage"`
-	RemainingPercentage float64 `json:"remaining_percentage"`
+	TotalInputTokens    int          `json:"total_input_tokens"`
+	TotalOutputTokens   int          `json:"total_output_tokens"`
+	ContextWindowSize   int          `json:"context_window_size"`
+	CurrentUsage        CurrentUsage `json:"current_usage"`
+	UsedPercentage      float64      `json:"used_percentage"`
+	RemainingPercentage float64      `json:"remaining_percentage"`
+}
+
+type CurrentUsage struct {
+	InputTokens              int `json:"input_tokens"`
+	OutputTokens             int `json:"output_tokens"`
+	CacheCreationInputTokens int `json:"cache_creation_input_tokens"`
+	CacheReadInputTokens     int `json:"cache_read_input_tokens"`
 }
