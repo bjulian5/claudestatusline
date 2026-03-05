@@ -10,8 +10,27 @@ import (
 func GetGitBranch(dir string) (string, error) {
 	for {
 		gitDir := filepath.Join(dir, ".git")
-		if _, err := os.Stat(gitDir); err == nil {
-			headFile := filepath.Join(gitDir, "HEAD")
+		info, err := os.Stat(gitDir)
+		if err == nil {
+			actualGitDir := gitDir
+			if !info.IsDir() {
+				// Worktree: .git is a file containing "gitdir: <path>"
+				content, err := os.ReadFile(gitDir)
+				if err != nil {
+					return "", fmt.Errorf("failed to read .git file: %w", err)
+				}
+				line := strings.TrimSpace(string(content))
+				if !strings.HasPrefix(line, "gitdir: ") {
+					return "", fmt.Errorf("invalid .git file format")
+				}
+				target := strings.TrimPrefix(line, "gitdir: ")
+				if !filepath.IsAbs(target) {
+					target = filepath.Join(dir, target)
+				}
+				actualGitDir = target
+			}
+
+			headFile := filepath.Join(actualGitDir, "HEAD")
 			content, err := os.ReadFile(headFile)
 			if err != nil {
 				return "", fmt.Errorf("failed to read HEAD file: %w", err)
