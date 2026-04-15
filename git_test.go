@@ -71,7 +71,7 @@ func TestGetGitBranch(t *testing.T) {
 
 	t.Run("not a git repository", func(t *testing.T) {
 		tmpDir := t.TempDir()
-		
+
 		branch, err := GetGitBranch(tmpDir)
 		assert.Error(t, err)
 		assert.Contains(t, err.Error(), "not a git repository")

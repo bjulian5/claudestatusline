@@ -1,7 +1,9 @@
 package main
 
 import (
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/fatih/color"
 	"github.com/stretchr/testify/assert"
@@ -132,7 +134,10 @@ func TestNewStatusLineFromEvent(t *testing.T) {
 			},
 		}
 
-		statusLine, err := NewStatusLineFromEvent(event)
+		opts := DefaultOptions()
+		opts.Show7d = false
+		opts.ShowPace = false
+		statusLine, err := NewStatusLineFromEvent(event, opts)
 		require.NoError(t, err)
 		require.NotNil(t, statusLine)
 
@@ -143,6 +148,61 @@ func TestNewStatusLineFromEvent(t *testing.T) {
 		assert.Equal(t, "project", statusLine.Sections[1].Content)
 		assert.Equal(t, "Claude 3", statusLine.Sections[2].Content)
 		assert.Equal(t, "0.0542", statusLine.Sections[3].Content)
+	})
+}
+
+func TestStatusLineWithRateLimits(t *testing.T) {
+	withTempCacheDir(t)
+	color.NoColor = true
+	defer func() { color.NoColor = false }()
+
+	resetFiveHour := time.Now().Add(4 * time.Hour).Unix()
+	resetSevenDay := time.Now().Add(5 * 24 * time.Hour).Unix()
+
+	event := &StatusHookEvent{
+		Model:     Model{DisplayName: "Claude 3"},
+		Workspace: Workspace{CurrentDir: "/home/user/project"},
+		RateLimits: &RateLimits{
+			FiveHour: &RateWindow{UsedPercentage: 22, ResetsAt: resetFiveHour},
+			SevenDay: &RateWindow{UsedPercentage: 8, ResetsAt: resetSevenDay},
+		},
+	}
+
+	t.Run("defaults show 7d and pace", func(t *testing.T) {
+		sl, err := NewStatusLineFromEvent(event, DefaultOptions())
+		require.NoError(t, err)
+		out := sl.String()
+		assert.Contains(t, out, "7d 8%")
+		hasArrow := false
+		for _, r := range []string{"⇡", "⇣", "⇢"} {
+			if strings.Contains(out, r) {
+				hasArrow = true
+				break
+			}
+		}
+		assert.True(t, hasArrow, "output %q should contain a pace arrow", out)
+	})
+
+	t.Run("all flags on", func(t *testing.T) {
+		opts := StatusLineOptions{Show5h: true, Show7d: true, ShowPace: true, ShowResets: true, PaceWindow: "5h"}
+		sl, err := NewStatusLineFromEvent(event, opts)
+		require.NoError(t, err)
+		out := sl.String()
+		assert.Contains(t, out, "5h 22%")
+		assert.Contains(t, out, "7d 8%")
+		assert.Contains(t, out, "5h→")
+		assert.Contains(t, out, "7d→")
+	})
+
+	t.Run("all flags off", func(t *testing.T) {
+		opts := StatusLineOptions{}
+		sl, err := NewStatusLineFromEvent(event, opts)
+		require.NoError(t, err)
+		out := sl.String()
+		assert.NotContains(t, out, "7d ")
+		assert.NotContains(t, out, "5h ")
+		assert.NotContains(t, out, "⇡")
+		assert.NotContains(t, out, "⇣")
 	})
 }
 

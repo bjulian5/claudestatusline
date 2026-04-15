@@ -1,16 +1,27 @@
 package main
 
 type StatusHookEvent struct {
-	SessionID          string        `json:"session_id"`
-	TranscriptPath     string        `json:"transcript_path"`
-	CWD                string        `json:"cwd"`
-	Model              Model         `json:"model"`
-	Workspace          Workspace     `json:"workspace"`
-	Version            string        `json:"version"`
-	OutputStyle        Style         `json:"output_style"`
-	Cost               Cost          `json:"cost"`
-	ContextWindow      ContextWindow `json:"context_window"`
-	Exceeds200kTokens  bool          `json:"exceeds_200k_tokens"`
+	SessionID         string        `json:"session_id"`
+	TranscriptPath    string        `json:"transcript_path"`
+	CWD               string        `json:"cwd"`
+	Model             Model         `json:"model"`
+	Workspace         Workspace     `json:"workspace"`
+	Version           string        `json:"version"`
+	OutputStyle       Style         `json:"output_style"`
+	Cost              Cost          `json:"cost"`
+	ContextWindow     ContextWindow `json:"context_window"`
+	Exceeds200kTokens bool          `json:"exceeds_200k_tokens"`
+	RateLimits        *RateLimits   `json:"rate_limits,omitempty"`
+}
+
+type RateLimits struct {
+	FiveHour *RateWindow `json:"five_hour,omitempty"`
+	SevenDay *RateWindow `json:"seven_day,omitempty"`
+}
+
+type RateWindow struct {
+	UsedPercentage float64 `json:"used_percentage"`
+	ResetsAt       int64   `json:"resets_at"`
 }
 
 type Model struct {

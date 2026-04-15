@@ -6,6 +6,7 @@ import (
 	"os"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/fatih/color"
 )
@@ -19,6 +20,24 @@ type Section struct {
 	Icon    string
 	Content string
 	Color   *color.Color
+}
+
+type StatusLineOptions struct {
+	Show5h     bool
+	Show7d     bool
+	ShowPace   bool
+	ShowResets bool
+	PaceWindow string // "5h" or "7d"
+}
+
+func DefaultOptions() StatusLineOptions {
+	return StatusLineOptions{
+		Show5h:     false,
+		Show7d:     true,
+		ShowPace:   true,
+		ShowResets: false,
+		PaceWindow: "7d",
+	}
 }
 
 func (s *StatusLine) String() string {
@@ -42,7 +61,7 @@ func (s Section) String() string {
 	return content
 }
 
-func NewStatusLineFromEvent(event *StatusHookEvent) (*StatusLine, error) {
+func NewStatusLineFromEvent(event *StatusHookEvent, opts StatusLineOptions) (*StatusLine, error) {
 	user := cmp.Or(os.Getenv("USER"), "unknown")
 	hostname, err := os.Hostname()
 	if err != nil {
@@ -61,11 +80,11 @@ func NewStatusLineFromEvent(event *StatusHookEvent) (*StatusLine, error) {
 
 	sections := []Section{
 		{
-			Icon:    "",
+			Icon:    "",
 			Content: fmt.Sprintf("%s@%s", user, hostname),
 		},
 		{
-			Icon:    "",
+			Icon:    "",
 			Content: path.Base(event.Workspace.CurrentDir),
 			Color:   color.New(color.FgCyan),
 		},
@@ -73,20 +92,23 @@ func NewStatusLineFromEvent(event *StatusHookEvent) (*StatusLine, error) {
 
 	if branch, err := GetGitBranch(event.Workspace.CurrentDir); err == nil {
 		sections = append(sections, Section{
-			Icon:    " ",
+			Icon:    " ",
 			Content: branch,
 			Color:   color.New(color.FgMagenta),
 		})
 	}
 
+	sections = append(sections, Section{
+		Icon:    " ",
+		Content: event.Model.DisplayName,
+		Color:   color.New(color.FgGreen),
+	})
+
+	sections = append(sections, rateLimitSections(event, opts, time.Now())...)
+
 	sections = append(sections, []Section{
 		{
-			Icon:    " ",
-			Content: event.Model.DisplayName,
-			Color:   color.New(color.FgGreen),
-		},
-		{
-			Icon:    "",
+			Icon:    "",
 			Content: fmt.Sprintf("%.4f", event.Cost.TotalCostUSD),
 			Color:   color.New(color.FgYellow),
 		},
@@ -97,4 +119,53 @@ func NewStatusLineFromEvent(event *StatusHookEvent) (*StatusLine, error) {
 		Separator: " | ",
 		Sections:  sections,
 	}, nil
+}
+
+func rateLimitSections(event *StatusHookEvent, opts StatusLineOptions, now time.Time) []Section {
+	rl := event.RateLimits
+	if rl != nil {
+		_ = SaveCachedRateLimits(rl)
+	} else {
+		if cached, err := LoadCachedRateLimits(); err == nil {
+			rl = cached
+		}
+	}
+	if rl == nil {
+		return nil
+	}
+
+	fiveHour := newRateLimitInfo("5h", 5*time.Hour, rl.FiveHour, now)
+	sevenDay := newRateLimitInfo("7d", 7*24*time.Hour, rl.SevenDay, now)
+
+	var out []Section
+	add := func(s Section) {
+		if s.Content != "" {
+			out = append(out, s)
+		}
+	}
+
+	if opts.Show5h && fiveHour != nil {
+		add(fiveHour.ToPercentSection())
+	}
+	if opts.Show7d && sevenDay != nil {
+		add(sevenDay.ToPercentSection())
+	}
+	if opts.ShowPace {
+		pace := sevenDay
+		if opts.PaceWindow == "5h" {
+			pace = fiveHour
+		}
+		if pace != nil {
+			add(pace.ToPaceSection(now))
+		}
+	}
+	if opts.ShowResets {
+		if fiveHour != nil {
+			add(fiveHour.ToResetSection(now))
+		}
+		if sevenDay != nil {
+			add(sevenDay.ToResetSection(now))
+		}
+	}
+	return out
 }
