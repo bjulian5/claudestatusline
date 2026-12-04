@@ -148,3 +148,74 @@ func TestContextVisualization(t *testing.T) {
 	assert.Contains(t, section.Content, "⛁⛁⛁⛁⛁", "Should have 5 filled blocks for 50%")
 	assert.Contains(t, section.Content, "⛶⛶⛶⛶⛶", "Should have 5 empty blocks for 50%")
 }
+
+func TestNewContextInfo(t *testing.T) {
+	usage := CurrentUsage{
+		InputTokens:              4,
+		OutputTokens:             871,
+		CacheCreationInputTokens: 995,
+		CacheReadInputTokens:     182158,
+	}
+
+	tests := []struct {
+		name              string
+		window            ContextWindow
+		autoCompactWindow int
+		expected          ContextInfo
+	}{
+		{
+			name:              "auto-compact window is the limit",
+			window:            ContextWindow{ContextWindowSize: 1000000, CurrentUsage: usage, UsedPercentage: 55},
+			autoCompactWindow: 333000,
+			expected:          ContextInfo{UsedTokens: 183157, MaxTokenCount: 333000, UsedPct: 183157.0 / 333000 * 100},
+		},
+		{
+			name:     "full window without an auto-compact window",
+			window:   ContextWindow{ContextWindowSize: 1000000, CurrentUsage: usage, UsedPercentage: 55},
+			expected: ContextInfo{UsedTokens: 183157, MaxTokenCount: 1000000, UsedPct: 183157.0 / 1000000 * 100},
+		},
+		{
+			name:              "auto-compact window above the model window is ignored",
+			window:            ContextWindow{ContextWindowSize: 200000, CurrentUsage: usage},
+			autoCompactWindow: 333000,
+			expected:          ContextInfo{UsedTokens: 183157, MaxTokenCount: 200000, UsedPct: 183157.0 / 200000 * 100},
+		},
+		{
+			name:     "empty event",
+			window:   ContextWindow{},
+			expected: ContextInfo{},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := NewContextInfo(tt.window, tt.autoCompactWindow)
+			assert.Equal(t, tt.expected.UsedTokens, got.UsedTokens)
+			assert.Equal(t, tt.expected.MaxTokenCount, got.MaxTokenCount)
+			assert.InDelta(t, tt.expected.UsedPct, got.UsedPct, 0.0001)
+		})
+	}
+}
+
+func TestParseTokenCount(t *testing.T) {
+	tests := []struct {
+		input    string
+		expected int
+	}{
+		{"333000", 333000},
+		{"333k", 333000},
+		{"400K", 400000},
+		{"1M", 1000000},
+		{"1.5m", 1500000},
+		{" 200k ", 200000},
+		{"", 0},
+		{"lots", 0},
+		{"-5", 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.input, func(t *testing.T) {
+			assert.Equal(t, tt.expected, parseTokenCount(tt.input))
+		})
+	}
+}
