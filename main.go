@@ -14,7 +14,8 @@ func parseFlags() StatusLineOptions {
 	flag.BoolVar(&opts.Show5h, "show-5h", opts.Show5h, "show 5-hour quota usage percentage")
 	flag.BoolVar(&opts.Show7d, "show-7d", opts.Show7d, "show 7-day quota usage percentage")
 	flag.BoolVar(&opts.ShowPace, "show-pace", opts.ShowPace, "show pace delta indicator")
-	flag.BoolVar(&opts.ShowResets, "show-resets", opts.ShowResets, "show reset countdowns")
+	flag.BoolVar(&opts.Show5hReset, "show-5h-reset", opts.Show5hReset, "show 5-hour reset countdown")
+	flag.BoolVar(&opts.Show7dReset, "show-7d-reset", opts.Show7dReset, "show 7-day reset countdown")
 	flag.StringVar(&opts.PaceWindow, "pace-window", opts.PaceWindow, "window for pace delta: 5h or 7d")
 	flag.Parse()
 

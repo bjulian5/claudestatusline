@@ -137,6 +137,8 @@ func TestNewStatusLineFromEvent(t *testing.T) {
 		opts := DefaultOptions()
 		opts.Show7d = false
 		opts.ShowPace = false
+		opts.Show5hReset = false
+		opts.Show7dReset = false
 		statusLine, err := NewStatusLineFromEvent(event, opts)
 		require.NoError(t, err)
 		require.NotNil(t, statusLine)
@@ -168,11 +170,12 @@ func TestStatusLineWithRateLimits(t *testing.T) {
 		},
 	}
 
-	t.Run("defaults show 7d and pace", func(t *testing.T) {
+	t.Run("defaults show 7d, pace, and resets", func(t *testing.T) {
 		sl, err := NewStatusLineFromEvent(event, DefaultOptions())
 		require.NoError(t, err)
 		out := sl.String()
 		assert.Contains(t, out, "7d 8%")
+		assert.Contains(t, out, "7d→")
 		hasArrow := false
 		for _, r := range []string{"⇡", "⇣", "⇢"} {
 			if strings.Contains(out, r) {
@@ -184,7 +187,7 @@ func TestStatusLineWithRateLimits(t *testing.T) {
 	})
 
 	t.Run("all flags on", func(t *testing.T) {
-		opts := StatusLineOptions{Show5h: true, Show7d: true, ShowPace: true, ShowResets: true, PaceWindow: "5h"}
+		opts := StatusLineOptions{Show5h: true, Show7d: true, ShowPace: true, Show5hReset: true, Show7dReset: true, PaceWindow: "5h"}
 		sl, err := NewStatusLineFromEvent(event, opts)
 		require.NoError(t, err)
 		out := sl.String()
@@ -204,6 +207,26 @@ func TestStatusLineWithRateLimits(t *testing.T) {
 		assert.NotContains(t, out, "⇡")
 		assert.NotContains(t, out, "⇣")
 	})
+}
+
+func TestShortHostname(t *testing.T) {
+	tests := []struct {
+		name     string
+		hostname string
+		expected string
+	}{
+		{"mDNS local name", "Julians-MacBook-Pro.local", "Julians-MacBook-Pro"},
+		{"fqdn", "host.example.com", "host"},
+		{"already short", "Julians-MacBook-Pro", "Julians-MacBook-Pro"},
+		{"empty", "", ""},
+		{"leading dot kept", ".local", ".local"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.expected, shortHostname(tt.hostname))
+		})
+	}
 }
 
 func TestStatusLineDefaultSeparator(t *testing.T) {

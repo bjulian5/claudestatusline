@@ -23,20 +23,22 @@ type Section struct {
 }
 
 type StatusLineOptions struct {
-	Show5h     bool
-	Show7d     bool
-	ShowPace   bool
-	ShowResets bool
-	PaceWindow string // "5h" or "7d"
+	Show5h      bool
+	Show7d      bool
+	ShowPace    bool
+	Show5hReset bool
+	Show7dReset bool
+	PaceWindow  string // "5h" or "7d"
 }
 
 func DefaultOptions() StatusLineOptions {
 	return StatusLineOptions{
-		Show5h:     false,
-		Show7d:     true,
-		ShowPace:   true,
-		ShowResets: false,
-		PaceWindow: "7d",
+		Show5h:      false,
+		Show7d:      true,
+		ShowPace:    true,
+		Show5hReset: false,
+		Show7dReset: true,
+		PaceWindow:  "7d",
 	}
 }
 
@@ -61,6 +63,16 @@ func (s Section) String() string {
 	return content
 }
 
+// shortHostname strips the domain suffix from a hostname, e.g.
+// "Julians-MacBook-Pro.local" -> "Julians-MacBook-Pro". On some networks
+// os.Hostname() returns an FQDN or mDNS (.local) name; we only want the leaf.
+func shortHostname(hostname string) string {
+	if i := strings.IndexByte(hostname, '.'); i > 0 {
+		return hostname[:i]
+	}
+	return hostname
+}
+
 func NewStatusLineFromEvent(event *StatusHookEvent, opts StatusLineOptions) (*StatusLine, error) {
 	user := cmp.Or(os.Getenv("USER"), "unknown")
 	hostname, err := os.Hostname()
@@ -81,7 +93,7 @@ func NewStatusLineFromEvent(event *StatusHookEvent, opts StatusLineOptions) (*St
 	sections := []Section{
 		{
 			Icon:    "",
-			Content: fmt.Sprintf("%s@%s", user, hostname),
+			Content: fmt.Sprintf("%s@%s", user, shortHostname(hostname)),
 		},
 		{
 			Icon:    "",
@@ -92,14 +104,14 @@ func NewStatusLineFromEvent(event *StatusHookEvent, opts StatusLineOptions) (*St
 
 	if branch, err := GetGitBranch(event.Workspace.CurrentDir); err == nil {
 		sections = append(sections, Section{
-			Icon:    " ",
+			Icon:    "",
 			Content: branch,
 			Color:   color.New(color.FgMagenta),
 		})
 	}
 
 	sections = append(sections, Section{
-		Icon:    " ",
+		Icon:    "",
 		Content: event.Model.DisplayName,
 		Color:   color.New(color.FgGreen),
 	})
@@ -159,13 +171,11 @@ func rateLimitSections(event *StatusHookEvent, opts StatusLineOptions, now time.
 			add(pace.ToPaceSection(now))
 		}
 	}
-	if opts.ShowResets {
-		if fiveHour != nil {
-			add(fiveHour.ToResetSection(now))
-		}
-		if sevenDay != nil {
-			add(sevenDay.ToResetSection(now))
-		}
+	if opts.Show5hReset && fiveHour != nil {
+		add(fiveHour.ToResetSection(now))
+	}
+	if opts.Show7dReset && sevenDay != nil {
+		add(sevenDay.ToResetSection(now))
 	}
 	return out
 }
